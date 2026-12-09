@@ -329,8 +329,9 @@ def convert_conllu_to_cxml(
         for doc in docs:
             entity_ids = {}
             if mark_documents:
+                doc_id = doc.bundle[0].get_tree().newdoc
                 # TODO: Extract doc_id from the document metadata if available
-                _write_document_start(f, doc["id"], include_document_ids=include_document_ids)
+                _write_document_start(f, doc_id, include_document_ids=include_document_ids)
             if solve_empty_nodes:
                 _shift_empty_nodes(doc)
             for sentence_tree in doc.trees:
@@ -365,7 +366,7 @@ def convert_conllu_file_to_cxml(
         no_entity_ids: bool=False,
         no_sentence_ids: bool=False,
         no_doc_ids: bool=False,
-        no_dataset_ids: bool=False,
+        no_dataset_id: bool=False,
         no_header: bool=False
     ) -> None:
     if not dataset_id:
@@ -388,6 +389,6 @@ def convert_conllu_file_to_cxml(
         sequential_entity_ids=sequential_ids,
         include_sentence_ids=not no_sentence_ids,
         include_document_ids=not no_doc_ids,
-        include_dataset_ids=not no_dataset_ids,
+        include_dataset_ids=not no_dataset_id,
         write_header=not no_header
     )
