@@ -49,7 +49,7 @@ class XmlMentionSubspan:
         self.subspan = subspan
         self.start = subspan.words[0].ord
         self.end = subspan.words[-1].ord
-        self.part = int(subspan.subspan_id)
+        self.part = int(subspan.subspan_id) if len(subspan.subspan_id) > 0 else 1
         self.total_parts = len(subspan.mention._subspans())
 
     @property
@@ -58,11 +58,11 @@ class XmlMentionSubspan:
 
     @property
     def eid(self) -> int:
-        return self.mention.eid
+        return self.mention.entity.eid
 
     @property
     def head(self) -> int | float:
-        return self.subspan.head.ord
+        return self.subspan.mention.head.ord
 
     def contains_head(self) -> bool:
         return self.start <= self.head <= self.end
@@ -348,6 +348,7 @@ def convert_conllu_to_cxml(
                     sequential_entity_ids=sequential_entity_ids
                 )
                 f.write(serialized_sentence)
+                f.write("\n")
             if mark_documents:
                 _write_document_end(f)
         _write_dataset_end(f)
