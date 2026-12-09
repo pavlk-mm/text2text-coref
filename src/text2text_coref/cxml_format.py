@@ -177,7 +177,7 @@ class XmlSentenceSerializer:
             mark_mentions: bool=True,
             reduce_discontinuous_mentions: bool=True,
             include_entity_ids: bool=True,
-            sequeintial_entity_ids: bool=True,
+            sequential_entity_ids: bool=True,
         ):
         self._subspan_stack = []
         self._catalog = XmlSubspanCatalog(reduce_discontinuous_mentions)
@@ -187,7 +187,7 @@ class XmlSentenceSerializer:
         self._include_empty_node_forms = include_empty_node_forms
         self._reduce_discontinuous_mentions = reduce_discontinuous_mentions
         self._include_entity_ids = include_entity_ids
-        self._sequeintial_entity_ids = sequeintial_entity_ids
+        self._sequential_entity_ids = sequential_entity_ids
         self._entity_ids = entity_ids
 
     def add_node(self, node: udapi.core.node.Node):
@@ -197,7 +197,7 @@ class XmlSentenceSerializer:
 
         for mention in node.coref_mentions:
             if mention.words[0] is node:
-                if self._sequeintial_entity_ids and self._entity_ids is not None:
+                if self._sequential_entity_ids and self._entity_ids is not None:
                     if mention.entity not in self._entity_ids:
                         self._entity_ids[mention.entity] = len(self._entity_ids) + 1
                 self._catalog.add_mention(mention)
