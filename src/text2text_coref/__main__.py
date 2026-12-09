@@ -175,6 +175,94 @@ def parse_args():
     eml2conllu_parser.add_argument("skeleton_filename")
     eml2conllu_parser.add_argument("-o", "--output_filename", default=None)
 
+    conllu2cxml_parser = subparsers.add_parser(
+        "conllu2cxml",
+        prog="conllu2cxml_convertor",
+        help="converts conllu with coference annotations into cxml format"
+    )
+    conllu2cxml_parser.add_argument("filename")
+    conllu2cxml_parser.add_argument("-o", "--output_filename", default=None)
+    conllu2cxml_parser.add_argument(
+        "-z",
+        "--zero_mentions",
+        action="store_true",
+        help="Include zero mentions (empty nodes) in output cxml.",
+    )
+    conllu2cxml_parser.add_argument(
+        "-s",
+        "--sequential_ids",
+        action="store_true",
+        help="Renumber entity ids in each document starting from 1.",
+    )
+    conllu2cxml_parser.add_argument(
+        "-b",
+        "--blind",
+        action="store_true",
+        help="Discard mention annotations.",
+    )
+    conllu2cxml_parser.add_argument(
+        "-f",
+        "--no_empty_node_form",
+        action="store_true",
+        help="Do not include empty node forms in the output cxml.",
+    )
+    conllu2cxml_parser.add_argument(
+        "-D",
+        "--no_documents",
+        action="store_true",
+        help="Do not include document marks in the output cxml.",
+    )
+    conllu2cxml_parser.add_argument(
+        "-S",
+        "--no_sentence_boundaries",
+        action="store_true",
+        help="Do not include sentence boundaries in the output cxml.",
+    )
+    conllu2cxml_parser.add_argument(
+        "-r",
+        "--reduce_discontinuous",
+        action="store_true",
+        help="Reduce discontinuous mentions in the output cxml.",
+    )
+    conllu2cxml_parser.add_argument(
+        "-E",
+        "--no_entity_ids",
+        action="store_true",
+        help="Do not include entity IDs in the output cxml.",
+    )
+    conllu2cxml_parser.add_argument(
+        "-i",
+        "--no_sentence_ids",
+        action="store_true",
+        help="Do not include sentence IDs in the output cxml.",
+    )
+    conllu2cxml_parser.add_argument(
+        "-I",
+        "--no_doc_ids",
+        action="store_true",
+        help="Do not include document IDs in the output cxml.",
+    )
+    conllu2cxml_parser.add_argument(
+        "-a",
+        "--no_dataset_id",
+        action="store_true",
+        help="Do not include dataset ID in the output cxml.",
+    )
+    conllu2cxml_parser.add_argument(
+        "-H",
+        "--no_header",
+        action="store_true",
+        help="Do not include XML header in the output cxml.",
+    )
+    conllu2cxml_parser.add_argument(
+        "-d",
+        "--dataset_id",
+        type=str,
+        default=None,
+        help="Specify the dataset ID for the output cxml.",
+    )
+
+
     return main_parser.parse_args()
 
 
@@ -210,6 +298,10 @@ def main():
         from .eml_format import convert_eml_file_to_conllu
         del args.action
         convert_eml_file_to_conllu(**vars(args))
+    elif args.action == "conllu2cxml":
+        from .cxml_format import convert_conllu_file_to_cxml
+        del args.action
+        convert_conllu_file_to_cxml(**vars(args))
 
 
 

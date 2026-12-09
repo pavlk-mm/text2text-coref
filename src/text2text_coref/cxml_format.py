@@ -3,7 +3,7 @@ import logging
 from xml.sax.saxutils import escape, quoteattr
 
 import udapi
-from .convert import shift_empty_node
+from .convert import shift_empty_node, read_data
 
 logging.basicConfig(format='%(asctime)s - %(levelname)s - %(name)s - %(message)s',
                     datefmt='%m/%d/%Y %H:%M:%S',
@@ -64,16 +64,19 @@ class XmlMentionSubspan:
     def head(self) -> int | float:
         return self.subspan.head.ord
 
-    def get_start_tag(self, reduced: bool = False, include_eid: bool = True):
+    def contains_head(self) -> bool:
+        return self.start <= self.head <= self.end
+
+    def get_start_tag(self, reduced: bool = False, include_eid: bool = True, eid: int = None):
         if reduced:
             if self.start <= self.head <= self.end:
-                return f'<{MENTION_TAG} {ENTITY_ID_ATTRIBUTE}={quoteattr(str(self.eid))}>' if include_eid else f'<{MENTION_TAG}>'
+                return f'<{MENTION_TAG} {ENTITY_ID_ATTRIBUTE}={quoteattr(str(eid or self.eid))}>' if include_eid else f'<{MENTION_TAG}>'
             return ''
         if self.total_parts == 1:
-            return f'<{MENTION_TAG} {ENTITY_ID_ATTRIBUTE}={quoteattr(str(self.eid))}>' if include_eid else f'<{MENTION_TAG}>'
+            return f'<{MENTION_TAG} {ENTITY_ID_ATTRIBUTE}={quoteattr(str(eid or self.eid))}>' if include_eid else f'<{MENTION_TAG}>'
         part_attribute = quoteattr(f"{self.part}|{self.total_parts}")
         if include_eid:
-            return f'<{MENTION_TAG} {ENTITY_ID_ATTRIBUTE}={quoteattr(str(self.eid))} {SUBSPAN_IDX_ATTRIBUTE}={part_attribute}>'
+            return f'<{MENTION_TAG} {ENTITY_ID_ATTRIBUTE}={quoteattr(str(eid or self.eid))} {SUBSPAN_IDX_ATTRIBUTE}={part_attribute}>'
         return f'<{MENTION_TAG} {SUBSPAN_IDX_ATTRIBUTE}={part_attribute}>'
 
     def get_end_tag(self, reduced: bool = False):
@@ -113,12 +116,15 @@ class XmlMentionSubspan:
         return id(self)
 
 class XmlSubspanCatalog:
-    def __init__(self):
+    def __init__(self, reduce_discontinuous_mentions=False):
+        self.reduce_discontinuous_mentions = reduce_discontinuous_mentions
         self._by_mention = defaultdict(set)
         self._by_start = defaultdict(set)
         self._by_end = defaultdict(set)
 
     def _add_subspan(self, subspan: XmlMentionSubspan):
+        if self.reduce_discontinuous_mentions and not subspan.contains_head():
+            return
         self._by_mention[subspan.mention].add(subspan)
         self._by_start[subspan.start].add(subspan)
         self._by_end[subspan.end].add(subspan)
@@ -166,19 +172,23 @@ class XmlSubspanCatalog:
 class XmlSentenceSerializer:
     def __init__(
             self,
+            entity_ids: dict=None,
             include_empty_node_forms: bool=True,
             mark_mentions: bool=True,
             reduce_discontinuous_mentions: bool=True,
-            include_entity_ids: bool=True
+            include_entity_ids: bool=True,
+            sequeintial_entity_ids: bool=True,
         ):
         self._subspan_stack = []
-        self._catalog = XmlSubspanCatalog()
+        self._catalog = XmlSubspanCatalog(reduce_discontinuous_mentions)
         self._nodes = []
 
         self._mark_mentions = mark_mentions
         self._include_empty_node_forms = include_empty_node_forms
         self._reduce_discontinuous_mentions = reduce_discontinuous_mentions
         self._include_entity_ids = include_entity_ids
+        self._sequeintial_entity_ids = sequeintial_entity_ids
+        self._entity_ids = entity_ids
 
     def add_node(self, node: udapi.core.node.Node):
         self._nodes.append(node)
@@ -187,6 +197,9 @@ class XmlSentenceSerializer:
 
         for mention in node.coref_mentions:
             if mention.words[0] is node:
+                if self._sequeintial_entity_ids and self._entity_ids is not None:
+                    if mention.entity not in self._entity_ids:
+                        self._entity_ids[mention.entity] = len(self._entity_ids) + 1
                 self._catalog.add_mention(mention)
 
         for subspan in self._catalog.get_by_start(node.ord):
@@ -211,7 +224,8 @@ class XmlSentenceSerializer:
             if self._mark_mentions:
                 starting_subspans = self._catalog.get_by_start(node.ord)
                 for starting_subspan in starting_subspans:
-                    serialized_node.append(starting_subspan.get_start_tag(self._reduce_discontinuous_mentions, self._include_entity_ids))
+                    eid = self._entity_ids.get(starting_subspan.mention.entity) if self._entity_ids is not None else None
+                    serialized_node.append(starting_subspan.get_start_tag(self._reduce_discontinuous_mentions, self._include_entity_ids, eid=eid))
 
             form = _serialize_empty_node(node, self._include_empty_node_forms) if node.is_empty() else escape(str(node.form))
             serialized_node.append(form)
@@ -262,18 +276,22 @@ def _serialize_empty_node(node, include_empty_node_forms: bool):
 
 def _process_sentence(
         root: udapi.core.root.Root,
+        entity_ids: dict,
         solve_empty_nodes: bool=True,
         include_empty_node_forms: bool=True,
         mark_mentions: bool=True,
         reduce_discontinuous_mentions: bool=True,
-        include_entity_ids: bool=True
+        include_entity_ids: bool=True,
+        sequential_entity_ids: bool=True
     ):
     nodes = root.descendants_and_empty if solve_empty_nodes else root.descendants
     sentence_serializer = XmlSentenceSerializer(
         mark_mentions=mark_mentions,
         include_empty_node_forms=include_empty_node_forms,
         reduce_discontinuous_mentions=reduce_discontinuous_mentions,
-        include_entity_ids=include_entity_ids
+        include_entity_ids=include_entity_ids,
+        sequential_entity_ids=sequential_entity_ids,
+        entity_ids=entity_ids
     )
     for node in nodes:
         sentence_serializer.add_node(node)
@@ -293,10 +311,11 @@ def convert_conllu_to_cxml(
         solve_empty_nodes: bool=True,
         include_empty_node_forms: bool=True,
         mark_mentions: bool=True,
-        reduce_discontinuous_mentions: bool=True,
+        reduce_discontinuous_mentions: bool=False,
         mark_sentence_begins: bool=True,
         mark_documents: bool=True,
         include_entity_ids: bool=True,
+        sequential_entity_ids: bool=True,
         include_sentence_ids: bool=True,
         include_document_ids: bool=True,
         include_dataset_ids: bool=True,
@@ -308,6 +327,7 @@ def convert_conllu_to_cxml(
         _write_dataset_start(f, dataset_id, include_dataset_ids=include_dataset_ids)
 
         for doc in docs:
+            entity_ids = {}
             if mark_documents:
                 # TODO: Extract doc_id from the document metadata if available
                 _write_document_start(f, doc["id"], include_document_ids=include_document_ids)
@@ -318,13 +338,56 @@ def convert_conllu_to_cxml(
                     _write_sentence_begin(f, sentence_tree.sent_id, include_sentence_ids=include_sentence_ids)
                 serialized_sentence = _process_sentence(
                     sentence_tree,
+                    entity_ids=entity_ids,
                     solve_empty_nodes=solve_empty_nodes,
                     include_empty_node_forms=include_empty_node_forms,
                     mark_mentions=mark_mentions,
                     reduce_discontinuous_mentions=reduce_discontinuous_mentions,
-                    include_entity_ids=include_entity_ids
+                    include_entity_ids=include_entity_ids,
+                    sequential_entity_ids=sequential_entity_ids
                 )
                 f.write(serialized_sentence)
             if mark_documents:
                 _write_document_end(f)
         _write_dataset_end(f)
+
+def convert_conllu_file_to_cxml(
+        filename: str,
+        output_filename: str | None=None,
+        dataset_id: str | None=None,
+        zero_mentions: bool=False,
+        sequential_ids: bool=False,
+        blind: bool=False,
+        reduce_discontinuous: bool=False,
+        no_empty_node_form: bool=False,
+        no_documents: bool=False,
+        no_sentence_boundaries: bool=False,
+        no_entity_ids: bool=False,
+        no_sentence_ids: bool=False,
+        no_document_ids: bool=False,
+        no_dataset_ids: bool=False,
+        no_header: bool=False
+    ) -> None:
+    if not dataset_id:
+        dataset_id = filename.replace(".conllu", "")
+    if not output_filename:
+        output_filename = filename.replace(".conllu", ".cxml")
+    docs = read_data(filename)
+
+    convert_conllu_to_cxml(
+        docs,
+        output_file=output_filename,
+        dataset_id=dataset_id,
+        solve_empty_nodes=zero_mentions,
+        include_empty_node_forms=not no_empty_node_form,
+        mark_mentions=not blind,
+        reduce_discontinuous_mentions=reduce_discontinuous,
+        mark_sentence_begins=not no_sentence_boundaries,
+        mark_documents=not no_documents,
+        include_entity_ids=not no_entity_ids,
+        sequential_entity_ids=sequential_ids,
+        include_sentence_ids=not no_sentence_ids,
+        include_document_ids=not no_document_ids,
+        include_dataset_ids=not no_dataset_ids,
+        write_header=not no_header
+    )
