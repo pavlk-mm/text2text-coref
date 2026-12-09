@@ -329,7 +329,7 @@ def convert_conllu_to_cxml(
         for doc in docs:
             entity_ids = {}
             if mark_documents:
-                doc_id = doc.bundle[0].get_tree().newdoc
+                doc_id = doc.bundles[0].get_tree().newdoc
                 # TODO: Extract doc_id from the document metadata if available
                 _write_document_start(f, doc_id, include_document_ids=include_document_ids)
             if solve_empty_nodes:
