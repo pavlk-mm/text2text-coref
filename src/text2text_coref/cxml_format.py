@@ -49,8 +49,22 @@ class XmlMentionSubspan:
         self.subspan = subspan
         self.start = subspan.words[0].ord
         self.end = subspan.words[-1].ord
-        self.part = int(subspan.subspan_id) if len(subspan.subspan_id) > 0 else 1
+        self.part = self._parse_subspan_id(subspan.subspan_id)
         self.total_parts = len(subspan.mention._subspans())
+
+    def _parse_subspan_id(self, subspan_id: str = None) -> int:
+        """
+        Parses the subspan ID in form '[part/total_parts]' and returns it as an integer.
+
+        Parameters:
+            subspan_id: The subspan ID string in the form '[part/total_parts]'. If None, uses 1.
+
+        Returns:
+            The subspan ID as an integer.
+        """
+        if isinstance(subspan_id, str) and len(subspan_id) > 0:
+            return int(subspan_id[1:-1].split("/")[0])
+        return 1
 
     @property
     def mention(self) -> udapi.core.coref.CorefMention:
