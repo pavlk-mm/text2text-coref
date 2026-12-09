@@ -364,7 +364,7 @@ def convert_conllu_file_to_cxml(
         no_sentence_boundaries: bool=False,
         no_entity_ids: bool=False,
         no_sentence_ids: bool=False,
-        no_document_ids: bool=False,
+        no_doc_ids: bool=False,
         no_dataset_ids: bool=False,
         no_header: bool=False
     ) -> None:
@@ -387,7 +387,7 @@ def convert_conllu_file_to_cxml(
         include_entity_ids=not no_entity_ids,
         sequential_entity_ids=sequential_ids,
         include_sentence_ids=not no_sentence_ids,
-        include_document_ids=not no_document_ids,
+        include_document_ids=not no_doc_ids,
         include_dataset_ids=not no_dataset_ids,
         write_header=not no_header
     )
