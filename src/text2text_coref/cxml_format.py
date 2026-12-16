@@ -23,6 +23,7 @@ DOCUMENT_ID_ATTRIBUTE = "id"
 DATASET_ID_ATTRIBUTE = "id"
 EMPTY_TOKEN_TAG = "empty"
 
+BLIND_WITH_EMPTY_NODES_WARNING = "Blind mode is enabled but empty nodes are not ignored."
 # The catalog indexes shared subspan objects by mention, start token, and end
 # token. Keeping one object in each index lets crossing spans be split without
 # the indexes getting out of sync.
@@ -357,7 +358,14 @@ def convert_conllu_to_cxml(
     include_dataset_ids: bool = True,
     write_header: bool = True,
 ) -> None:
-    with open(output_file, "w", encoding="utf-8") as output:
+    def open_output_file(output_file):
+        if output_file == "-":
+            import sys
+            from contextlib import nullcontext
+            return nullcontext(sys.stdout)
+        return open(output_file, "w", encoding="utf-8")
+
+    with open_output_file(output_file) as output:
         if write_header:
             _write_xml_header(output)
         _write_dataset_start(output, dataset_id, include_dataset_ids=include_dataset_ids)
@@ -397,40 +405,42 @@ def convert_conllu_file_to_cxml(
     filename: str,
     output_filename: str | None = None,
     dataset_id: str | None = None,
-    zero_mentions: bool = False,
-    sequential_ids: bool = False,
+    no_empty_nodes: bool = False,
+    original_ids: bool = False,
     blind: bool = False,
     reduce_discontinuous: bool = False,
     no_empty_node_form: bool = False,
     no_documents: bool = False,
     no_sentence_boundaries: bool = False,
     no_entity_ids: bool = False,
-    no_sentence_ids: bool = False,
-    no_doc_ids: bool = False,
-    no_dataset_id: bool = False,
-    no_header: bool = False,
+    sentence_ids: bool = False,
+    doc_ids: bool = False,
+    no_header: bool = False
 ) -> None:
-    if not dataset_id:
+    include_dataset_ids = bool(dataset_id)
+    if dataset_id is True:
         dataset_id = filename.replace(".conllu", "")
     if not output_filename:
         output_filename = filename.replace(".conllu", ".cxml")
+    if blind and not no_empty_nodes:
+        logger.warning(BLIND_WITH_EMPTY_NODES_WARNING)
     docs = read_data(filename)
 
     convert_conllu_to_cxml(
         docs,
         output_file=output_filename,
         dataset_id=dataset_id,
-        solve_empty_nodes=zero_mentions,
+        solve_empty_nodes=not no_empty_nodes,
         include_empty_node_forms=not no_empty_node_form,
         mark_mentions=not blind,
         reduce_discontinuous_mentions=reduce_discontinuous,
         mark_sentence_begins=not no_sentence_boundaries,
         mark_documents=not no_documents,
         include_entity_ids=not no_entity_ids,
-        sequential_entity_ids=sequential_ids,
-        include_sentence_ids=not no_sentence_ids,
-        include_document_ids=not no_doc_ids,
-        include_dataset_ids=not no_dataset_id,
+        sequential_entity_ids=not original_ids,
+        include_sentence_ids=sentence_ids,
+        include_document_ids=doc_ids,
+        include_dataset_ids=include_dataset_ids,
         write_header=not no_header
     )
 

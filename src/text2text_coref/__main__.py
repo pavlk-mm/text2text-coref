@@ -183,16 +183,16 @@ def parse_args():
     conllu2cxml_parser.add_argument("filename")
     conllu2cxml_parser.add_argument("-o", "--output_filename", default=None)
     conllu2cxml_parser.add_argument(
-        "-z",
-        "--zero_mentions",
+        "-e",
+        "--no_empty_nodes",
         action="store_true",
-        help="Include zero mentions (empty nodes) in output cxml.",
+        help="Do not include empty nodes (zero mentions) in output cxml.",
     )
     conllu2cxml_parser.add_argument(
-        "-s",
-        "--sequential_ids",
+        "-O",
+        "--original_ids",
         action="store_true",
-        help="Renumber entity ids in each document starting from 1.",
+        help="Keep original entity ids in each document.",
     )
     conllu2cxml_parser.add_argument(
         "-b",
@@ -232,22 +232,22 @@ def parse_args():
     )
     conllu2cxml_parser.add_argument(
         "-i",
-        "--no_sentence_ids",
+        "--sentence_ids",
         action="store_true",
-        help="Do not include sentence IDs in the output cxml.",
+        help="Include sentence IDs in the output cxml.",
     )
     conllu2cxml_parser.add_argument(
         "-I",
-        "--no_doc_ids",
+        "--doc_ids",
         action="store_true",
-        help="Do not include document IDs in the output cxml.",
+        help="Include document IDs in the output cxml.",
     )
-    conllu2cxml_parser.add_argument(
-        "-a",
-        "--no_dataset_id",
-        action="store_true",
-        help="Do not include dataset ID in the output cxml.",
-    )
+    # conllu2cxml_parser.add_argument(
+    #     "-a",
+    #     "--writdataset_id",
+    #     action="store_true",
+    #     help="Include dataset ID in the output cxml.",
+    # )
     conllu2cxml_parser.add_argument(
         "-H",
         "--no_header",
@@ -257,8 +257,10 @@ def parse_args():
     conllu2cxml_parser.add_argument(
         "-d",
         "--dataset_id",
+        nargs="?",
+        default=False,
+        const=True,
         type=str,
-        default=None,
         help="Specify the dataset ID for the output cxml.",
     )
 
