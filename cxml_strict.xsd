@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           elementFormDefault="unqualified">
+
+  <xs:element name="dataset" type="DatasetType"/>
+
+  <xs:complexType name="DatasetType">
+    <xs:sequence>
+      <xs:element name="doc" type="DocumentType" minOccurs="1" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:string"/>
+  </xs:complexType>
+
+  <xs:complexType name="DocumentType" mixed="true">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="sb" type="SentenceBeginType"/>
+      <xs:element name="mention" type="MentionType"/>
+      <xs:element name="empty" type="EmptyTokenType"/>
+    </xs:choice>
+    <xs:attribute name="id" type="xs:string"/>
+  </xs:complexType>
+
+  <xs:complexType name="SentenceBeginType">
+    <xs:attribute name="id" type="xs:string"/>
+  </xs:complexType>
+
+  <xs:complexType name="MentionType" mixed="true">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="mention" type="MentionType"/>
+      <xs:element name="empty" type="EmptyTokenType"/>
+    </xs:choice>
+    <xs:attribute name="eid" type="xs:string"/>
+    <xs:attribute name="part">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:pattern value="[1-9][0-9]*\|[1-9][0-9]*"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="EmptyTokenType">
+    <xs:attribute name="form" type="xs:string"/>
+  </xs:complexType>
+
+</xs:schema>

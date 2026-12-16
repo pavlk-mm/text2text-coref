@@ -262,6 +262,24 @@ def parse_args():
         help="Specify the dataset ID for the output cxml.",
     )
 
+    cxml2conllu_parser = subparsers.add_parser(
+        "cxml2conllu",
+        prog="cxml2conllu_convertor",
+        help="converts cxml coreference annotations into conllu format"
+    )
+    cxml2conllu_parser.add_argument("filename")
+    cxml2conllu_parser.add_argument("skeleton_filename")
+    cxml2conllu_parser.add_argument("-o", "--output_filename", default=None)
+
+    repair_cxml_parser = subparsers.add_parser(
+        "repair-cxml",
+        aliases=["repair_cxml"],
+        prog="cxml_repair",
+        help="repairs malformed CXML output",
+    )
+    repair_cxml_parser.add_argument("filename")
+    repair_cxml_parser.add_argument("-o", "--output_filename", default=None)
+
 
     return main_parser.parse_args()
 
@@ -302,6 +320,14 @@ def main():
         from .cxml_format import convert_conllu_file_to_cxml
         del args.action
         convert_conllu_file_to_cxml(**vars(args))
+    elif args.action == "cxml2conllu":
+        from .cxml_format import convert_cxml_file_to_conllu
+        del args.action
+        convert_cxml_file_to_conllu(**vars(args))
+    elif args.action in ("repair-cxml", "repair_cxml"):
+        from .cxml_repair import repair_cxml_file
+        del args.action
+        repair_cxml_file(**vars(args))
 
 
 
