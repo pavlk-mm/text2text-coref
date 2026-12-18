@@ -81,7 +81,7 @@ class XmlMentionSubspan:
             entity_id = quoteattr(str(eid or self.eid))
             attributes.append(f"{ENTITY_ID_ATTRIBUTE}={entity_id}")
         if not reduced and self.total_parts > 1:
-            part = quoteattr(f"{self.part}|{self.total_parts}")
+            part = quoteattr(f"{self.part}/{self.total_parts}")
             attributes.append(f"{SUBSPAN_IDX_ATTRIBUTE}={part}")
 
         attribute_text = f" {' '.join(attributes)}" if attributes else ""
